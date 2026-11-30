@@ -87,4 +87,44 @@ function renderizarLista(produtos) {
   });
 }
 
+function limparFormulario() {
+  form.reset();
+  campoId.value = '';
+  tituloForm.textContent = 'Novo produto';
+  btnSalvar.textContent = 'Cadastrar produto';
+  btnCancelar.hidden = true;
+}
+
+async function salvarProduto(evento) {
+  evento.preventDefault();
+
+  const dados = {
+    nome: campoNome.value,
+    categoria: campoCategoria.value,
+    preco: campoPreco.value === '' ? undefined : Number(campoPreco.value),
+    estoque: campoEstoque.value === '' ? undefined : Number(campoEstoque.value)
+  };
+
+  try {
+    const resposta = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+
+    if (!resposta.ok) {
+      mostrarMensagem(await lerErro(resposta), 'erro');
+      return;
+    }
+
+    mostrarMensagem('Produto cadastrado com sucesso.', 'sucesso');
+    limparFormulario();
+    await carregarProdutos();
+  } catch (erro) {
+    mostrarMensagem('Não foi possível conectar ao servidor. Verifique se ele está rodando.', 'erro');
+  }
+}
+
+form.addEventListener('submit', salvarProduto);
+
 carregarProdutos();
