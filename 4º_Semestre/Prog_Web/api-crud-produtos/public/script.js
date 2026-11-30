@@ -82,9 +82,37 @@ function renderizarLista(produtos) {
     preco.className = 'produto-preco';
     preco.textContent = formatarPreco(produto.preco);
 
-    item.append(nome, categoria, estoque, preco);
+    const acoes = document.createElement('div');
+    acoes.className = 'acoes';
+
+    const btnEditar = document.createElement('button');
+    btnEditar.type = 'button';
+    btnEditar.className = 'secundario';
+    btnEditar.textContent = 'Editar';
+    btnEditar.addEventListener('click', () => iniciarEdicao(produto));
+
+    const btnExcluir = document.createElement('button');
+    btnExcluir.type = 'button';
+    btnExcluir.className = 'perigo';
+    btnExcluir.textContent = 'Excluir';
+    btnExcluir.addEventListener('click', () => excluirProduto(produto));
+
+    acoes.append(btnEditar, btnExcluir);
+    item.append(nome, categoria, estoque, preco, acoes);
     lista.appendChild(item);
   });
+}
+
+function iniciarEdicao(produto) {
+  campoId.value = produto.id;
+  campoNome.value = produto.nome;
+  campoCategoria.value = produto.categoria;
+  campoPreco.value = produto.preco;
+  campoEstoque.value = produto.estoque;
+  tituloForm.textContent = 'Editar produto';
+  btnSalvar.textContent = 'Salvar alterações';
+  btnCancelar.hidden = false;
+  campoNome.focus();
 }
 
 function limparFormulario() {
@@ -105,9 +133,13 @@ async function salvarProduto(evento) {
     estoque: campoEstoque.value === '' ? undefined : Number(campoEstoque.value)
   };
 
+  const editando = campoId.value !== '';
+  const url = editando ? `${API_URL}/${campoId.value}` : API_URL;
+  const metodo = editando ? 'PUT' : 'POST';
+
   try {
-    const resposta = await fetch(API_URL, {
-      method: 'POST',
+    const resposta = await fetch(url, {
+      method: metodo,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dados)
     });
@@ -117,7 +149,7 @@ async function salvarProduto(evento) {
       return;
     }
 
-    mostrarMensagem('Produto cadastrado com sucesso.', 'sucesso');
+    mostrarMensagem(editando ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.', 'sucesso');
     limparFormulario();
     await carregarProdutos();
   } catch (erro) {
@@ -125,6 +157,32 @@ async function salvarProduto(evento) {
   }
 }
 
+async function excluirProduto(produto) {
+  if (!confirm(`Deseja excluir o produto "${produto.nome}"?`)) {
+    return;
+  }
+
+  try {
+    const resposta = await fetch(`${API_URL}/${produto.id}`, { method: 'DELETE' });
+
+    if (!resposta.ok) {
+      mostrarMensagem(await lerErro(resposta), 'erro');
+      await carregarProdutos();
+      return;
+    }
+
+    mostrarMensagem('Produto excluído com sucesso.', 'sucesso');
+    if (campoId.value === String(produto.id)) {
+      limparFormulario();
+    }
+    await carregarProdutos();
+  } catch (erro) {
+    mostrarMensagem('Não foi possível conectar ao servidor. Verifique se ele está rodando.', 'erro');
+  }
+}
+
 form.addEventListener('submit', salvarProduto);
+
+btnCancelar.addEventListener('click', limparFormulario);
 
 carregarProdutos();
