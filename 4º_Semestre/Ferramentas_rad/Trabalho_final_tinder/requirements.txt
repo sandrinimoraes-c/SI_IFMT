@@ -1,0 +1,4 @@
+wxPython
+SQLAlchemy
+PyMySQL
+cryptography
