@@ -162,17 +162,36 @@ class TelaPainelONG(wx.Frame):
 
         interesse_id = int(self.lista.GetItemText(selecionado))
         session = SessionLocal()
-        interesse = session.query(InteresseAdocao).get(interesse_id)
+        try:
+            interesse = session.query(InteresseAdocao).get(interesse_id)
 
-        if interesse:
-            interesse.status_triagem = novo_status
-            # Se aprovado, marca o animal como Adotado para sair da vitrine!
-            if novo_status == "Aprovado":
-                interesse.animal.status = "Adotado"
-            session.commit()
-            wx.MessageBox(f"Status alterado para '{novo_status}' com sucesso!", "Atualizado", wx.OK | wx.ICON_INFORMATION)
+            if interesse:
+                interesse.status_triagem = novo_status
+                # Se aprovado, marca o animal como Adotado para sair da vitrine!
+                if novo_status == "Aprovado":
+                    interesse.animal.status = "Adotado"
+                elif novo_status == "Recusado":
+                    # Só volta a ficar Disponível se não houver outro pedido Aprovado para o mesmo pet
+                    outro_aprovado = (
+                        session.query(InteresseAdocao)
+                        .filter(
+                            InteresseAdocao.animal_id == interesse.animal_id,
+                            InteresseAdocao.id != interesse.id,
+                            InteresseAdocao.status_triagem == "Aprovado",
+                        )
+                        .first()
+                    )
+                    if not outro_aprovado:
+                        interesse.animal.status = "Disponivel"
 
-        session.close()
+                session.commit()
+                wx.MessageBox(f"Status alterado para '{novo_status}' com sucesso!", "Atualizado", wx.OK | wx.ICON_INFORMATION)
+        except Exception as erro:
+            session.rollback()
+            wx.MessageBox(f"Erro ao alterar status:\n{erro}", "Erro", wx.OK | wx.ICON_ERROR)
+        finally:
+            session.close()
+
         self.carregar_interesses()
 
     def on_abrir_cadastro_animal(self, event):
