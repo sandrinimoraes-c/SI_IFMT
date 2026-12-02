@@ -1,29 +1,25 @@
-import pymysql 
-
-def inicializar_banco():
-   
-    conn = pymysql.connect(host="localhost", user="root", password="10111997", port=3306)
-    with conn.cursor() as cursor:
-        cursor.execute("CREATE DATABASE IF NOT EXISTS adocao_pl CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
-    conn.close()
-
-    Base.metadata.create_all(bind=engine)
-    session = SessionLocal()
-
+import pymysql
 from datetime import datetime
 from sqlalchemy import (
     create_engine, Column, Integer, String, Boolean, Text, DateTime, ForeignKey
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
-# Ajuste usuário, senha e porta conforme o seu MySQL local
+# String de conexão no formato: dialeto+driver://usuario:senha@host:porta/banco
+# charset=utf8mb4 garante suporte completo a acentos e emojis no MySQL.
 DATABASE_URL = "mysql+pymysql://root:10111997@localhost:3306/adocao_pl?charset=utf8mb4"
 
+# Cria o motor de conexão com o banco (echo=False desativa o log de SQL bruto no terminal).
 engine = create_engine(DATABASE_URL, echo=False)
+
+# Fábrica de sessões: cada tela chama SessionLocal() para abrir uma transação segura.
 SessionLocal = sessionmaker(bind=engine)
+
+# Classe base do ORM: todas as classes que herdarem de Base viram tabelas relacionais.
 Base = declarative_base()
 
 
+# TABELA 1: ONGS / VOLUNTÁRIOS
 class ONG(Base):
     __tablename__ = "ongs"
 
@@ -36,7 +32,7 @@ class ONG(Base):
 
     animais = relationship("Animal", back_populates="ong", cascade="all, delete-orphan")
 
-
+# TABELA 2: ANIMAIS
 class Animal(Base):
     __tablename__ = "animais"
 
@@ -53,8 +49,9 @@ class Animal(Base):
 
     ong = relationship("ONG", back_populates="animais")
     interesses = relationship("InteresseAdocao", back_populates="animal")
+    
 
-
+# TABELA 3: ADOTANTES 
 class Adotante(Base):
     __tablename__ = "adotantes"
 
@@ -69,6 +66,7 @@ class Adotante(Base):
     interesses = relationship("InteresseAdocao", back_populates="adotante")
 
 
+# TABELA 4: INTERESSES DE ADOÇÃO (ASSOCIATIVA N:N)
 class InteresseAdocao(Base):
     __tablename__ = "interesses_adocao"
 
@@ -84,16 +82,18 @@ class InteresseAdocao(Base):
 
 
 def inicializar_banco():
-    
+    """Cria o banco de dados, gera as tabelas via ORM e insere dados iniciais (seed)."""
+    # 1. Conecta diretamente no servidor MySQL via PyMySQL para criar o schema se não existir
     conn = pymysql.connect(host="localhost", user="root", password="10111997", port=3306)
     with conn.cursor() as cursor:
         cursor.execute("CREATE DATABASE IF NOT EXISTS adocao_pl CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
     conn.close()
 
+    # 2. Traduz as classes Python acima para tabelas reais no MySQL (CREATE TABLE IF NOT EXISTS)
     Base.metadata.create_all(bind=engine)
     session = SessionLocal()
 
-    # Cria uma ONG padrão e 2 animais caso o banco esteja vazio
+    # 3. População inicial (Seed): se não houver nenhuma ONG, cria a admin (ID=1) e animais de exemplo
     if not session.query(ONG).first():
         ong_teste = ONG(
             nome_instituicao="Protetores Independentes PL",
@@ -129,7 +129,8 @@ def inicializar_banco():
         ]
         session.add_all(animais_demo)
         session.commit()
-        
+    
+    # 4. Garante que o caminho das fotos dos animais de demonstração esteja atualizado    
     caramelo = session.query(Animal).filter_by(nome="Caramelo").first()
     if caramelo:
         caramelo.caminho_foto = "assets/fotos_animais/caramelo.jpg"

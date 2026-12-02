@@ -4,7 +4,8 @@ from model.database import SessionLocal, Animal, Adotante, InteresseAdocao
 
 
 class TelaInicial(wx.Frame):
-    """Tela 1: Menu Principal de Navegação"""
+    
+    """Tela 1: Menu Principal de Navegação (Porta de entrada para Adotantes e ONGs)"""
     def __init__(self, *args, **kw):
         super().__init__(*args, **kw)
         self.SetTitle("AdotaPL - Sistema de Adoção Responsável (Pontes e Lacerda)")
@@ -14,6 +15,8 @@ class TelaInicial(wx.Frame):
 
     def _construir_interface(self):
         panel = wx.Panel(self)
+        
+        # BoxSizer VERTICAL empilha os widgets de cima para baixo automaticamente
         vbox = wx.BoxSizer(wx.VERTICAL)
 
         lbl_titulo = wx.StaticText(panel, label="🐾 AdotaPL")
@@ -25,6 +28,7 @@ class TelaInicial(wx.Frame):
 
         vbox.AddSpacer(20)
 
+        # Botões de navegação principal
         btn_adotar = wx.Button(panel, label="🐶 Quero Adotar um Animal", size=(300, 45))
         btn_adotar.SetBackgroundColour(wx.Colour(46, 160, 67))
         btn_adotar.SetForegroundColour(wx.WHITE)
@@ -38,7 +42,7 @@ class TelaInicial(wx.Frame):
 
         panel.SetSizer(vbox)
 
-        # Eventos de navegação
+        # Bind associa o evento de clique (EVT_BUTTON) aos métodos de troca de tela
         btn_adotar.Bind(wx.EVT_BUTTON, self.abrir_vitrine)
         btn_status.Bind(wx.EVT_BUTTON, self.abrir_consulta_status)
         btn_ong.Bind(wx.EVT_BUTTON, self.abrir_login_ong)
@@ -54,6 +58,8 @@ class TelaInicial(wx.Frame):
         self.Close()
 
     def abrir_login_ong(self, event):
+        
+        # Importação local evita importação circular entre telas_adotante.py e telas_ong.py
         from views.telas_ong import TelaLoginONG
         login = TelaLoginONG(None)
         login.Show()
@@ -61,15 +67,16 @@ class TelaInicial(wx.Frame):
 
 
 class TelaVitrineAdocao(wx.Frame):
-    """Tela 2: Vitrine estilo Tinder"""
+    """"Tela 2: Vitrine estilo Tinder (Exibe um animal disponível por vez)"""
     def __init__(self, *args, **kw):
         super().__init__(*args, **kw)
         self.SetTitle("AdotaPL - Encontre seu novo amigo")
         self.SetSize((460, 600))
 
+        # Consulta no MySQL apenas animais com status "Disponível" (pets adotados não aparecem)
         self.session = SessionLocal()
         self.animais_disponiveis = self.session.query(Animal).filter_by(status="Disponível").all()
-        self.indice_atual = 0
+        self.indice_atual = 0 # Controla qual animal da lista está sendo exibido
 
         self._construir_interface()
         self.exibir_animal_atual()
@@ -85,7 +92,7 @@ class TelaVitrineAdocao(wx.Frame):
         hbox_topo.Add(btn_voltar, 0, wx.ALL, 10)
         vbox.Add(hbox_topo, 0, wx.EXPAND)
 
-        # Área da Foto
+        # Componente que exibe a fotografia do pet
         self.bmp_foto = wx.StaticBitmap(panel, size=(320, 230))
         vbox.Add(self.bmp_foto, 0, wx.ALL | wx.CENTER, 10)
 
@@ -119,6 +126,8 @@ class TelaVitrineAdocao(wx.Frame):
         self.btn_match.Bind(wx.EVT_BUTTON, self.on_interesse)
 
     def exibir_animal_atual(self):
+        
+        """Atualiza os textos e redimensiona a foto do pet atual na tela."""
         if not self.animais_disponiveis:
             self.lbl_nome.SetLabel("Nenhum animal disponível no momento.")
             self.lbl_info.SetLabel("")
@@ -133,14 +142,14 @@ class TelaVitrineAdocao(wx.Frame):
         self.lbl_info.SetLabel(f"Porte: {animal.porte} | Idade: {animal.idade_aprox} | Castrado: {castrado_txt}")
         self.txt_descricao.SetValue(animal.descricao or "Sem descrição adicional.")
 
-        # Monta o caminho absoluto a partir da raiz do projeto (Trabalho_final_tinder)
+        # Resolve o caminho absoluto da foto a partir da pasta raiz do projeto
         raiz_projeto = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         caminho_completo = os.path.join(raiz_projeto, animal.caminho_foto) if animal.caminho_foto else ""
 
         if caminho_completo and os.path.exists(caminho_completo):
             img = wx.Image(caminho_completo, wx.BITMAP_TYPE_ANY)
             
-            # Redimensiona mantendo a proporção original (sem esticar/achatar)
+            # Cálculo de proporção (aspect ratio) para ajustar a foto sem distorcer
             largura_max, altura_max = 320, 230
             largura_orig, altura_orig = img.GetWidth(), img.GetHeight()
             proporcao = min(largura_max / largura_orig, altura_max / altura_orig)
@@ -151,6 +160,7 @@ class TelaVitrineAdocao(wx.Frame):
             img = img.Scale(nova_largura, nova_altura, wx.IMAGE_QUALITY_HIGH)
             self.bmp_foto.SetBitmap(wx.Bitmap(img))
         else:
+            # Placeholder cinza caso o arquivo de imagem não seja encontrado
             img_vazia = wx.Image(320, 230)
             img_vazia.Replace(0, 0, 0, 215, 215, 215)
             self.bmp_foto.SetBitmap(wx.Bitmap(img_vazia))
@@ -164,12 +174,13 @@ class TelaVitrineAdocao(wx.Frame):
         self.Close()
 
     def on_proximo(self, event):
+        # Operador módulo (%) faz a vitrine girar em loop infinito ao chegar no último pet
         self.indice_atual = (self.indice_atual + 1) % len(self.animais_disponiveis)
         self.exibir_animal_atual()
 
     def on_interesse(self, event):
         animal_selecionado = self.animais_disponiveis[self.indice_atual]
-        # Abre a Tela 3 passando o animal selecionado
+        # Abre a Tela 3 como janela modal (bloqueia a vitrine até concluir o formulário)
         form = TelaFormularioInteresse(self, animal=animal_selecionado)
         form.ShowModal()
         form.Destroy()
@@ -194,6 +205,7 @@ class TelaFormularioInteresse(wx.Dialog):
         lbl_info.Wrap(400)
         vbox.Add(lbl_info, 0, wx.ALL, 15)
 
+        # FlexGridSizer alinha rótulos à esquerda e caixas de texto expansíveis à direita
         grid = wx.FlexGridSizer(cols=2, vgap=12, hgap=10)
         grid.AddGrowableCol(1, 1)
 
@@ -255,13 +267,14 @@ class TelaFormularioInteresse(wx.Dialog):
         moradia = self.cb_moradia.GetStringSelection()
         outros = self.chk_outros.GetValue()
 
+        # Validação de campos obrigatórios antes de abrir transação no banco
         if not nome or not cpf or not whatsapp or not bairro:
             wx.MessageBox("Preencha todos os campos obrigatórios (*).", "Atenção", wx.OK | wx.ICON_WARNING)
             return
 
         session = SessionLocal()
         try:
-            # Verifica se o adotante já existe pelo CPF para atualizar ou criar novo
+            # 1. Reaproveitamento de adotante: busca pelo CPF (UNIQUE) antes de inserir
             adotante = session.query(Adotante).filter_by(cpf=cpf).first()
             if not adotante:
                 adotante = Adotante(
@@ -273,14 +286,15 @@ class TelaFormularioInteresse(wx.Dialog):
                     possui_outros_animais=outros
                 )
                 session.add(adotante)
-                session.flush()  # Gera o ID do adotante antes do commit
+                session.flush()  # Sincroniza com o MySQL para gerar o adotante.id antes do commit
             else:
+                # Atualiza os dados de contato caso o adotante já tenha cadastro anterior
                 adotante.whatsapp = whatsapp
                 adotante.bairro = bairro
                 adotante.tipo_moradia = moradia
                 adotante.possui_outros_animais = outros
 
-            # Evita interesse duplicado no mesmo animal
+            # 2. Regra de integridade: impede que a mesma pessoa envie 2 pedidos para o MESMO pet
             ja_existe = session.query(InteresseAdocao).filter_by(
                 animal_id=self.animal.id,
                 adotante_id=adotante.id
@@ -295,6 +309,7 @@ class TelaFormularioInteresse(wx.Dialog):
                 self.EndModal(wx.ID_OK)
                 return
 
+            # 3. Cria o vínculo na tabela associativa (permite adotar vários animais diferentes)
             novo_interesse = InteresseAdocao(
                 animal_id=self.animal.id,
                 adotante_id=adotante.id,
@@ -311,7 +326,7 @@ class TelaFormularioInteresse(wx.Dialog):
             self.EndModal(wx.ID_OK)
 
         except Exception as erro:
-            session.rollback()
+            session.rollback() # Desfaz alterações parciais em caso de falha
             wx.MessageBox(f"Erro ao salvar no banco de dados:\n{erro}", "Erro", wx.OK | wx.ICON_ERROR)
         finally:
             session.close()
@@ -340,6 +355,7 @@ class TelaConsultaStatus(wx.Frame):
         hbox_busca.Add(btn_buscar, 0)
         vbox.Add(hbox_busca, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
 
+        # ListCtrl exibe os resultados em formato de grade/tabela
         self.lista = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.BORDER_SUNKEN)
         self.lista.InsertColumn(0, "Animal", width=130)
         self.lista.InsertColumn(1, "Espécie", width=90)
@@ -360,6 +376,7 @@ class TelaConsultaStatus(wx.Frame):
 
         self.lista.DeleteAllItems()
         session = SessionLocal()
+        # Busca o adotante e navega automaticamente pelos seus interesses via ORM (adotante.interesses)
         adotante = session.query(Adotante).filter_by(cpf=cpf).first()
 
         if not adotante or not adotante.interesses:

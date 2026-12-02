@@ -32,6 +32,7 @@ class TelaLoginONG(wx.Frame):
         grid.Add(self.txt_email, 1, wx.EXPAND)
 
         grid.Add(wx.StaticText(panel, label="Senha:"), 0, wx.ALIGN_CENTER_VERTICAL)
+        # Estilo wx.TE_PASSWORD oculta os caracteres digitados
         self.txt_senha = wx.TextCtrl(panel, value="123", style=wx.TE_PASSWORD)
         grid.Add(self.txt_senha, 1, wx.EXPAND)
 
@@ -58,10 +59,12 @@ class TelaLoginONG(wx.Frame):
         senha = self.txt_senha.GetValue().strip()
 
         session = SessionLocal()
+        # Autentica consultando e-mail e senha na tabela 'ongs'
         ong = session.query(ONG).filter_by(email=email, senha=senha).first()
         session.close()
 
         if ong:
+            # Envia ong_id para o painel controlar níveis de permissão (Admin vs Voluntário)
             painel = TelaPainelONG(None, ong_id=ong.id, ong_nome=ong.nome_instituicao)
             painel.Show()
             self.Close()
@@ -93,7 +96,8 @@ class TelaPainelONG(wx.Frame):
         hbox_topo.Add(btn_sair, 0, wx.RIGHT, 10)
         hbox_topo.AddStretchSpacer()
 
-        # Apenas a administradora principal (Maria Silva, id=1) vê este botão
+        # CONTROLE DE ACESSO (RBAC): Apenas a administradora principal (ID 1)
+        # visualiza e acessa o cadastro de novos voluntários.
         if self.ong_id == 1:
             btn_novo_voluntario = wx.Button(panel, label="+ Novo Voluntário")
             btn_novo_voluntario.Bind(wx.EVT_BUTTON, self.on_abrir_cadastro_voluntario)
@@ -106,7 +110,7 @@ class TelaPainelONG(wx.Frame):
         lbl_sub.SetFont(wx.Font(11, wx.FONTFAMILY_DEFAULT, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_BOLD))
         vbox.Add(lbl_sub, 0, wx.LEFT | wx.BOTTOM, 12)
 
-        # Tabela (ListCtrl) com os Matches
+        # Tabela (ListCtrl) com seleção única (LC_SINGLE_SEL)
         self.lista = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.BORDER_SUNKEN | wx.LC_SINGLE_SEL)
         self.lista.InsertColumn(0, "ID", width=45)
         self.lista.InsertColumn(1, "Animal", width=110)
@@ -140,6 +144,7 @@ class TelaPainelONG(wx.Frame):
         btn_atualizar.Bind(wx.EVT_BUTTON, lambda e: self.carregar_interesses())
 
     def carregar_interesses(self):
+        """Busca todos os pedidos de adoção e preenche a tabela visual."""
         self.lista.DeleteAllItems()
         session = SessionLocal()
         interesses = session.query(InteresseAdocao).all()
@@ -155,6 +160,7 @@ class TelaPainelONG(wx.Frame):
         session.close()
 
     def alterar_status(self, novo_status):
+        """Atualiza o status da triagem e sincroniza automaticamente a disponibilidade do animal."""
         selecionado = self.lista.GetFirstSelected()
         if selecionado == -1:
             wx.MessageBox("Selecione um pedido na tabela primeiro.", "Aviso", wx.OK | wx.ICON_WARNING)
@@ -167,9 +173,12 @@ class TelaPainelONG(wx.Frame):
 
             if interesse:
                 interesse.status_triagem = novo_status
-                # Se aprovado, marca o animal como Adotado para sair da vitrine!
+                # Regra de negócio 1: Ao aprovar, o pet muda para "Adotado" e sai da vitrine públic
                 if novo_status == "Aprovado":
                     interesse.animal.status = "Adotado"
+                    
+                # Regra de negócio 2: Ao recusar, devolve o pet para "Disponível"
+                # apenas se não existir outro pedido aprovado para o mesmo animal    
                 elif novo_status == "Recusado":
                     # Só volta a ficar Disponível se não houver outro pedido Aprovado para o mesmo pet
                     outro_aprovado = (
@@ -280,6 +289,7 @@ class TelaCadastroAnimal(wx.Dialog):
         btn_salvar.Bind(wx.EVT_BUTTON, self.salvar_animal)
 
     def selecionar_foto(self, event):
+        """Abre a caixa de diálogo nativa do sistema operacional para escolher imagens."""
         with wx.FileDialog(
             self, "Escolher foto do animal",
             wildcard="Imagens (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png",
@@ -297,6 +307,8 @@ class TelaCadastroAnimal(wx.Dialog):
             return
 
         caminho_final = ""
+        # Copia o arquivo físico da imagem para dentro do repositório (assets/fotos_animais)
+        # e grava apenas o caminho relativo no MySQL (evitando arquivos BLOB pesados no banco)
         if self.caminho_foto_origem:
             pasta_destino = os.path.join("assets", "fotos_animais")
             os.makedirs(pasta_destino, exist_ok=True)
@@ -394,6 +406,7 @@ class TelaCadastroVoluntario(wx.Dialog):
 
         session = SessionLocal()
         try:
+            # Verifica unicidade do e-mail antes de inserir
             existente = session.query(ONG).filter_by(email=email).first()
             if existente:
                 wx.MessageBox("Já existe um voluntário cadastrado com este e-mail.", "Erro", wx.OK | wx.ICON_ERROR)
