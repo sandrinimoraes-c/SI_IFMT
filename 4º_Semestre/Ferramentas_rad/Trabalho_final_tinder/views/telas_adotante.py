@@ -213,8 +213,8 @@ class TelaFormularioInteresse(wx.Dialog):
         grid.Add(wx.StaticText(panel, label="Bairro (Pontes e Lacerda):*"), 0, wx.ALIGN_CENTER_VERTICAL)
         bairros_pl = [
             "Centro", "Jardim Morada da Serra", "Jardim Bela Vista",
-            "Jardim Novo Horizonte", "Vila Guaporé", "Residencial Módulo",
-            "Jardim Cidade Alta", "Outro / Zona Rural"
+            "Jardim Novo Horizonte", "Vila Guaporé", "Jardim União", "Jardim Primavera",
+            "Jardim das Palmeiras", "Vila São José", "Jardim América", "Outro / Zona Rural"
         ]
         self.cb_bairro = wx.ComboBox(panel, choices=bairros_pl, style=wx.CB_DROPDOWN)
         grid.Add(self.cb_bairro, 1, wx.EXPAND)
