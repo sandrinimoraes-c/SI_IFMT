@@ -173,11 +173,11 @@ class TelaPainelONG(wx.Frame):
 
             if interesse:
                 interesse.status_triagem = novo_status
-                # Regra de negócio 1: Ao aprovar, o pet muda para "Adotado" e sai da vitrine públic
+                # Ao aprovar, o pet muda para "Adotado" e sai da vitrine públic
                 if novo_status == "Aprovado":
                     interesse.animal.status = "Adotado"
                     
-                # Regra de negócio 2: Ao recusar, devolve o pet para "Disponível"
+                # Ao recusar, devolve o pet para "Disponível"
                 # apenas se não existir outro pedido aprovado para o mesmo animal    
                 elif novo_status == "Recusado":
                     # Só volta a ficar Disponível se não houver outro pedido Aprovado para o mesmo pet
@@ -374,7 +374,7 @@ class TelaCadastroVoluntario(wx.Dialog):
         self.txt_email = wx.TextCtrl(panel)
         grid.Add(self.txt_email, 1, wx.EXPAND)
 
-        grid.Add(wx.StaticText(panel, label="Senha:*"), 0, wx.ALIGN_CENTER_VERTICAL)
+        grid.Add(wx.StaticText(panel, label="Senha:*"), 0, wx.ALIGN_CENTER_sVERTICAL)
         self.txt_senha = wx.TextCtrl(panel, style=wx.TE_PASSWORD)
         grid.Add(self.txt_senha, 1, wx.EXPAND)
 

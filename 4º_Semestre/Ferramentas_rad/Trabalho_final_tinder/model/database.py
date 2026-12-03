@@ -5,6 +5,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
+
 # String de conexão no formato: dialeto+driver://usuario:senha@host:porta/banco
 # charset=utf8mb4 garante suporte completo a acentos e emojis no MySQL.
 DATABASE_URL = "mysql+pymysql://root:10111997@localhost:3306/adocao_pl?charset=utf8mb4"
@@ -124,7 +125,7 @@ def inicializar_banco():
                 idade_aprox="8 meses",
                 castrado=True,
                 descricao="Calma, vacinada e acostumada com caixa de areia.",
-                caminho_foto="assets/fotos_animais/luna.jpg"
+                caminho_foto=""
             )
         ]
         session.add_all(animais_demo)
