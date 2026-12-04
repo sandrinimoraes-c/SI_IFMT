@@ -1,5 +1,7 @@
+// Endereço da API. É relativo porque a página e a API estão no mesmo servidor (sem CORS).
 const API_URL = '/produtos';
 
+// getElementById acha um elemento do HTML pelo id. Guardo em constantes para usar depois.
 const lista = document.getElementById('lista-produtos');
 const form = document.getElementById('form-produto');
 const campoId = document.getElementById('produto-id');
@@ -12,8 +14,9 @@ const btnCancelar = document.getElementById('btn-cancelar');
 const tituloForm = document.getElementById('titulo-form');
 const caixaMensagem = document.getElementById('mensagem');
 
-let temporizadorMensagem;
+let temporizadorMensagem; // guarda o "relógio" que esconde a mensagem depois de um tempo
 
+// Mostra um aviso na tela. "tipo" é 'erro' (vermelho) ou 'sucesso' (verde).
 function mostrarMensagem(texto, tipo) {
   caixaMensagem.textContent = texto;
   caixaMensagem.className = tipo;
@@ -24,11 +27,13 @@ function mostrarMensagem(texto, tipo) {
   }, 5000);
 }
 
+// Transforma 24.9 em "R$ 24,90"
 function formatarPreco(valor) {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-// Lê a mensagem de erro enviada pela API (400 ou 404)
+// Quando a API responde com erro, o corpo vem como { erro: "mensagem" }.
+// Esta função tira essa mensagem. O try/catch protege caso o corpo não seja JSON válido.
 async function lerErro(resposta) {
   try {
     const dados = await resposta.json();
@@ -38,6 +43,7 @@ async function lerErro(resposta) {
   }
 }
 
+// "async" permite usar "await" dentro: esperar a resposta SEM travar a página
 async function carregarProdutos() {
   try {
     const resposta = await fetch(API_URL);

@@ -1,26 +1,30 @@
+// Carrega o Express (a biblioteca que cria o servidor) e o "path" (monta caminhos de pasta)
 const express = require('express');
-const path = require('path');
+const path = require('path'); 
 
-const app = express();
+// Cria a aplicação (o servidor) e define a porta onde ele vai "escutar"
+const app = express(); 
+app.set('json spaces', 2);
 const PORT = 3000;
 
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json()); //habilita o Express para receber requisições com corpo JSON
+app.use(express.static(path.join(__dirname, 'public'))); //habilita o Express para servir arquivos estáticos da pasta "public"
 
 // Dados em memória (reiniciam quando o servidor é reiniciado)
-let produtos = [
+let produtos = [ // Array de produtos inicial
   { id: 1, nome: 'Caderno universitário', categoria: 'Papelaria', preco: 24.9, estoque: 40 },
   { id: 2, nome: 'Mouse sem fio', categoria: 'Informática', preco: 59.9, estoque: 15 },
   { id: 3, nome: 'Garrafa térmica', categoria: 'Utilidades', preco: 79.0, estoque: 22 }
 ];
-let proximoId = 4;
+
+let proximoId = 4; //próximo ID a ser usado para um novo produto
 
 // Valida o corpo da requisição; retorna a mensagem de erro ou null
-function validar(corpo) {
-  if (!corpo || typeof corpo !== 'object') {
-    return 'O corpo da requisição deve ser um JSON';
-  }
-  for (const campo of ['nome', 'categoria']) {
+function validar(corpo) { 
+  if (!corpo || typeof corpo !== 'object') { 
+    return 'O corpo da requisição deve ser um JSON'; 
+  } 
+  for (const campo of ['nome', 'categoria']) { 
     if (typeof corpo[campo] !== 'string' || corpo[campo].trim() === '') {
       return `O campo ${campo} é obrigatório`;
     }
@@ -40,7 +44,7 @@ function validar(corpo) {
   return null;
 }
 
-function buscarPorId(req) {
+function buscarPorId(req) { // Retorna o produto com o ID da requisição ou undefined
   const id = Number(req.params.id);
   return produtos.find((p) => p.id === id);
 }
@@ -60,10 +64,10 @@ app.get('/produtos/:id', (req, res) => {
 });
 
 // POST /produtos - cadastra
-app.post('/produtos', (req, res) => {
+app.post('/produtos', (req, res) => { 
   const erro = validar(req.body);
   if (erro) {
-    return res.status(400).json({ erro });
+    return res.status(400).json({ erro }); 
   }
   const { nome, categoria, preco, estoque } = req.body;
   const novo = { id: proximoId++, nome: nome.trim(), categoria: categoria.trim(), preco, estoque };
